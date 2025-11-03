@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice AI Assistant</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #0f0f1e;
+            color: white;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        .container {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .button {
+            width: 120px;
+            height: 120px;
+            border-radius: 60px;
+            background: #1a1a2e;
+            border: 3px solid #2a2a3e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 56px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 0 auto 20px;
+        }
+        
+        .button.connected {
+            background: #16213e;
+            border-color: #95E1D3;
+        }
+        
+        .button.listening {
+            background: #0f4c75;
+            border-color: #4ECDC4;
+            animation: pulse 1.6s infinite;
+        }
+        
+        .button.speaking {
+            background: #5a1a1a;
+            border-color: #FF6B6B;
+            animation: glow 1.2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        @keyframes glow {
+            0% { box-shadow: 0 0 20px rgba(255, 107, 107, 0.3); }
+            50% { box-shadow: 0 0 40px rgba(255, 107, 107, 0.8); }
+            100% { box-shadow: 0 0 20px rgba(255, 107, 107, 0.3); }
+        }
+        
+        .status {
+            font-size: 18px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .error {
+            color: #FF6B6B;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+        
+        .messages {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 20px;
+            text-align: left;
+            padding: 10px;
+            background: #1a1a2e;
+            border-radius: 10px;
+            width: 300px;
+        }
+        
+        .message {
+            margin: 5px 0;
+            padding: 5px;
+        }
+        
+        .message.user {
+            color: #4ECDC4;
+        }
+        
+        .message.agent {
+            color: #95E1D3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="button" id="voiceButton">🎙️</div>
+        <div class="status" id="status">Tap to connect</div>
+        <div class="error" id="error"></div>
+        <div class="messages" id="messages"></div>
+    </div>
+
+    <script type="module">
+        import { Conversation } from 'https://unpkg.com/@11labs/client@0.0.2/dist/browser/bundle.mjs';
+        
+        let conversation = null;
+        let isConnected = false;
+        
+        const button = document.getElementById('voiceButton');
+        const status = document.getElementById('status');
+        const error = document.getElementById('error');
+        const messages = document.getElementById('messages');
+        
+        console.log('Script loaded successfully');
+        
+        function updateUI(state) {
+            console.log('Updating UI:', state);
+            button.className = 'button';
+            if (state.isConnected) button.classList.add('connected');
+            if (state.isListening) button.classList.add('listening');
+            if (state.isSpeaking) button.classList.add('speaking');
+            
+            if (!state.isConnected) {
+                button.textContent = '🎙️';
+                status.textContent = 'Tap to connect';
+            } else if (state.isListening) {
+                button.textContent = '👂';
+                status.textContent = 'Listening...';
+            } else if (state.isSpeaking) {
+                button.textContent = '🗣️';
+                status.textContent = 'Speaking...';
+            } else {
+                button.textContent = '✨';
+                status.textContent = 'Connected';
+            }
+            
+            error.textContent = state.error || '';
+        }
+        
+        function addMessage(role, text) {
+            const message = document.createElement('div');
+            message.className = `message ${role}`;
+            message.textContent = `${role === 'user' ? 'You' : 'AI'}: ${text}`;
+            messages.appendChild(message);
+            messages.scrollTop = messages.scrollHeight;
+        }
+        
+        async function connect() {
+            try {
+                console.log('Connecting...');
+                updateUI({ isConnected: false, error: 'Connecting...' });
+                
+                // Request microphone permission first
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    console.log('Microphone permission granted');
+                    stream.getTracks().forEach(track => track.stop());
+                } catch (permErr) {
+                    console.error('Microphone permission denied:', permErr);
+                    throw new Error('Microphone permission denied. Please enable microphone access in your browser settings.');
+                }
+                
+                // Get signed URL from backend
+                console.log('Fetching signed URL...');
+                const response = await fetch('/api/elevenlabs/signed-url');
+                if (!response.ok) throw new Error('Failed to get signed URL');
+                const { signedUrl } = await response.json();
+                console.log('Got signed URL:', signedUrl);
+                
+                // Start conversation
+                console.log('Starting conversation...');
+                conversation = await Conversation.startSession({
+                    signedUrl: signedUrl,
+                    
+                    onConnect: () => {
+                        console.log('Connected');
+                        isConnected = true;
+                        updateUI({ isConnected: true });
+                    },
+                    
+                    onDisconnect: () => {
+                        console.log('Disconnected');
+                        isConnected = false;
+                        conversation = null;
+                        updateUI({ isConnected: false });
+                    },
+                    
+                    onError: (err) => {
+                        console.error('Error:', err);
+                        updateUI({ error: err.message });
+                    },
+                    
+                    onModeChange: (mode) => {
+                        console.log('Mode:', mode);
+                        updateUI({
+                            isConnected: true,
+                            isListening: mode.mode === 'listening',
+                            isSpeaking: mode.mode === 'speaking',
+                        });
+                    },
+                    
+                    onMessage: (message) => {
+                        console.log('Message:', message);
+                        if (message.type === 'user_transcript' && message.text) {
+                            addMessage('user', message.text);
+                        } else if (message.type === 'agent_response' && message.text) {
+                            addMessage('agent', message.text);
+                        }
+                    },
+                });
+                
+            } catch (err) {
+                console.error('Connection error:', err);
+                updateUI({ error: err.message });
+            }
+        }
+        
+        async function disconnect() {
+            if (conversation) {
+                await conversation.endSession();
+                conversation = null;
+            }
+        }
+        
+        button.addEventListener('click', async () => {
+            console.log('Button clicked! isConnected:', isConnected);
+            try {
+                if (isConnected) {
+                    await disconnect();
+                } else {
+                    await connect();
+                }
+            } catch (err) {
+                console.error('Button click error:', err);
+                updateUI({ error: err.message });
+            }
+        });
+        
+        // Test button is clickable
+        console.log('Button element:', button);
+        console.log('Button click listener attached');
+        
+        // Send message to React Native
+        function sendToReactNative(type, data) {
+            if (window.ReactNativeWebView) {
+                window.ReactNativeWebView.postMessage(JSON.stringify({ type, data }));
+            }
+        }
+        
+        // Listen for messages from React Native
+        window.addEventListener('message', (event) => {
+            const message = JSON.parse(event.data);
+            if (message.type === 'connect') {
+                connect();
+            } else if (message.type === 'disconnect') {
+                disconnect();
+            }
+        });
+    </script>
+</body>
+</html>
