@@ -51,28 +51,24 @@ function App() {
         <View style={styles.features}>
           <Text style={styles.featuresTitle}>Capabilities</Text>
           <View style={styles.featureCard}>
-            <Text style={styles.featureIcon}>💬</Text>
             <View style={styles.featureContent}>
               <Text style={styles.featureTitle}>Natural Conversations</Text>
               <Text style={styles.featureDescription}>Have fluid, natural conversations with AI</Text>
             </View>
           </View>
           <View style={styles.featureCard}>
-            <Text style={styles.featureIcon}>🎯</Text>
             <View style={styles.featureContent}>
               <Text style={styles.featureTitle}>Task Assistance</Text>
               <Text style={styles.featureDescription}>Get help with various tasks and questions</Text>
             </View>
           </View>
           <View style={styles.featureCard}>
-            <Text style={styles.featureIcon}>⚡</Text>
             <View style={styles.featureContent}>
               <Text style={styles.featureTitle}>Real-time Response</Text>
               <Text style={styles.featureDescription}>Instant voice responses powered by AI</Text>
             </View>
           </View>
           <View style={styles.featureCard}>
-            <Text style={styles.featureIcon}>🔒</Text>
             <View style={styles.featureContent}>
               <Text style={styles.featureTitle}>Secure & Private</Text>
               <Text style={styles.featureDescription}>Your conversations are secure and private</Text>
@@ -138,12 +134,10 @@ const styles = StyleSheet.create({
     paddingLeft: 4,
   },
   featureCard: {
-    flexDirection: 'row',
     backgroundColor: '#1a1a2e',
     borderRadius: 16,
     padding: 20,
     marginBottom: 16,
-    alignItems: 'center',
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
@@ -154,10 +148,6 @@ const styles = StyleSheet.create({
     elevation: 8,
     borderWidth: 1,
     borderColor: '#2a2a3e',
-  },
-  featureIcon: {
-    fontSize: 32,
-    marginRight: 16,
   },
   featureContent: {
     flex: 1,

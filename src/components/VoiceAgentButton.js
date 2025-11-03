@@ -73,7 +73,7 @@ export function VoiceAgentButton() {
   }, [isSpeaking, glowAnim]);
 
   const handlePress = async () => {
-    console.log('🔘 Button pressed! isConnected:', isConnected);
+    console.log('Button pressed! isConnected:', isConnected);
     Alert.alert('Button Pressed', 'Testing button functionality');
     
     if (isConnected) {
@@ -122,13 +122,6 @@ export function VoiceAgentButton() {
     if (isListening) return '#4ECDC4';
     if (isSpeaking) return '#FF6B6B';
     return '#95E1D3';
-  };
-
-  const getButtonEmoji = () => {
-    if (!isConnected) return '🎙️';
-    if (isListening) return '👂';
-    if (isSpeaking) return '🗣️';
-    return '✨';
   };
 
   const glowOpacity = glowAnim.interpolate({
@@ -180,11 +173,7 @@ export function VoiceAgentButton() {
             style={getButtonStyle()}
             onPress={handlePress}
             activeOpacity={0.8}
-          >
-            <Text style={styles.buttonText}>
-              {getButtonEmoji()}
-            </Text>
-          </TouchableOpacity>
+          />
         </Animated.View>
       </View>
 
@@ -266,9 +255,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#5a1a1a',
     borderColor: '#FF6B6B',
     shadowColor: '#FF6B6B',
-  },
-  buttonText: {
-    fontSize: 56,
   },
   statusContainer: {
     flexDirection: 'row',
